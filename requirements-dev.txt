@@ -5,6 +5,9 @@
 # .github/scripts/lint-gates.sh refuses to run with any other version.
 ansible-core==2.21.7
 ansible-lint==26.11.1
+# The changelog assembler of the release pipeline (.github/workflows/release.yml):
+# it is pinned here only, as it ships no pre-commit hook.
+antsibull-changelog==0.38.0
 molecule==26.12.0
 molecule-plugins[podman]==26.11.0
 pre-commit==4.7.0
