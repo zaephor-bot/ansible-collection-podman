@@ -1,0 +1,21 @@
+---
+# Integration smoke for the collection: it drives a real Podman runtime
+# through a module call, the entry point every later role and plugin will use.
+# The harness (test_integration.py) applies this playbook twice and requires
+# the second application to change nothing.
+- name: Podman integration smoke
+  hosts: podman
+  gather_facts: false
+  vars:
+    # The smallest workload that keeps a container running. The image comes
+    # from the mirror.gcr.io library mirror, because quay.io refuses pulls
+    # from its lib namespace.
+    smoke_image: mirror.gcr.io/library/alpine:3.22
+    smoke_container: zaephor-podman-smoke
+  tasks:
+    - name: Ensure the placeholder container is running
+      containers.podman.podman_container:
+        name: "{{ smoke_container }}"
+        image: "{{ smoke_image }}"
+        state: started
+        command: sleep 3600

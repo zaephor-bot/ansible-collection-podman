@@ -1,0 +1,50 @@
+---
+# Run every hook with: pre-commit run --all-files
+# Hook revisions mirror the pins in requirements-dev.txt and are bumped by hand
+# with them: dependabot updates requirements-dev.txt only, and
+# tests/unit/test_collection_metadata.py fails on drift between the two.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+      - id: check-added-large-files
+
+  - repo: https://github.com/adrienverge/yamllint
+    # yamllint v1.38.0, the version pinned in requirements-dev.txt.
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # ruff v0.17.8, the version pinned in requirements-dev.txt.
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--no-fix]
+
+  - repo: https://github.com/ansible/ansible-lint
+    # ansible-lint v26.11.1, the version pinned in requirements-dev.txt.
+    rev: v26.11.1
+    hooks:
+      - id: ansible-lint
+        # Override upstream's floating ansible-core with the pinned one from
+        # requirements-dev.txt, as the upstream hook file itself instructs.
+        additional_dependencies: ["ansible-core==2.21.7"]
+        # Use the default interpreter instead of upstream's python3.14.
+        language_version: python3
+
+  - repo: https://github.com/rhysd/actionlint
+    # actionlint v1.7.12, also pinned by ACTIONLINT_PIN in
+    # .github/scripts/lint-gates.sh and by the download step of the CI lint job.
+    # The golang hook builds the pinned release from source, so `rev` pins the
+    # tool version instead of trusting whatever binary is on PATH; building it
+    # needs a Go toolchain, which GitHub runners have preinstalled.
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        # Disable the optional shellcheck and pyflakes integrations so the
+        # hook behaves identically no matter what else is on PATH.
+        args: ["-shellcheck=", "-pyflakes="]

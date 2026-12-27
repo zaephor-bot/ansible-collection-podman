@@ -1,0 +1,19 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Tool environments and caches
+.ansible/
+.cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Build artifacts
+dist/
+
+# ansible-test results
+tests/output/
+
+# antsibull-changelog's plugin discovery cache
+changelogs/.plugin-cache.yaml

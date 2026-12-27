@@ -1,0 +1,20 @@
+---
+# The default scenario: the podman driver starts one container from a prebuilt
+# image, and the ansible provisioner and verifier reach it through the podman
+# connection plugin of the containers.podman collection.
+dependency:
+  name: galaxy
+driver:
+  name: podman
+platforms:
+  - name: zaephor-podman-molecule
+    # Python inside the image is what the connection plugin runs modules
+    # with. The image comes from the mirror.gcr.io library mirror, because
+    # quay.io refuses pulls from its lib namespace.
+    image: mirror.gcr.io/library/python:3.13-alpine
+    command: sleep 3600
+    pre_build_image: true
+provisioner:
+  name: ansible
+verifier:
+  name: ansible

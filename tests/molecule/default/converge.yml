@@ -1,0 +1,13 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  tasks:
+    # No role ships yet; the scenario proves the connection reaches the
+    # container with the one thing every later role will do: converge a file
+    # to its declared state.
+    - name: Ensure the smoke marker carries its content
+      ansible.builtin.copy:
+        content: zaephor.podman molecule smoke
+        dest: /tmp/zaephor-podman-molecule-marker
+        mode: "0644"

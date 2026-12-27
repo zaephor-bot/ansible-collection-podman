@@ -1,0 +1,243 @@
+---
+# CI for the zaephor.podman collection: lint gates, tests, build and an
+# install smoke. Pip tools come from requirements-dev.txt (exact pins), the
+# containers.podman collection from tests/molecule/default/collections.yml,
+# and every action is pinned to a commit SHA. Dependabot proposes updates for
+# requirements-dev.txt and the action SHAs; the actionlint release and the
+# collections.yml pins are bumped by hand.
+name: CI
+
+"on":
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned toolchain
+        run: python -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      - name: Install the pinned collections
+        run: ansible-galaxy collection install --requirements-file tests/molecule/default/collections.yml
+
+      # actionlint ships no wheel: download the pinned release tarball outside
+      # the checkout, verify the published checksum before extracting it (no
+      # `curl | bash`), and put its directory on PATH.
+      - name: Install actionlint
+        env:
+          # Kept equal to ACTIONLINT_PIN in .github/scripts/lint-gates.sh and
+          # to the actionlint revision in .pre-commit-config.yaml by
+          # tests/unit/test_collection_metadata.py.
+          ACTIONLINT_VERSION: "1.7.12"
+          # sha256 of actionlint_1.7.12_linux_amd64.tar.gz, from
+          # actionlint_1.7.12_checksums.txt in the v1.7.12 release.
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          dir="${RUNNER_TEMP}/actionlint"
+          mkdir -p "${dir}"
+          base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl --fail --silent --show-error --location \
+            --output "${dir}/actionlint.tar.gz" \
+            "${base}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          printf '%s  %s\n' "${ACTIONLINT_SHA256}" "${dir}/actionlint.tar.gz" |
+            sha256sum --check --strict -
+          tar -xzf "${dir}/actionlint.tar.gz" -C "${dir}" actionlint
+          echo "${dir}" >> "${GITHUB_PATH}"
+
+      # Every gate runs the pinned tool version and announces a skipped gate
+      # instead of passing it silently.
+      - name: Run the lint gates
+        run: .github/scripts/lint-gates.sh
+
+      # The same checks as pre-commit hooks; the actionlint hook builds the
+      # pinned release from source with the runner's preinstalled Go toolchain.
+      - name: pre-commit (all hooks)
+        run: pre-commit run --all-files
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned toolchain
+        run: python -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      - name: Run the unit tests
+        run: python -m pytest tests/unit
+
+  sanity:
+    name: ansible-test sanity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned toolchain
+        run: python -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      - name: Run ansible-test sanity
+        run: tests/run-sanity.sh
+
+  molecule:
+    name: Molecule default scenario
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned toolchain
+        run: python -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      - name: Install the pinned collections
+        run: ansible-galaxy collection install --requirements-file tests/molecule/default/collections.yml
+
+      # Podman is preinstalled on GitHub-hosted runners.
+      - name: Run the Molecule default scenario
+        run: molecule test
+        working-directory: tests
+
+  integration:
+    name: Podman integration smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned toolchain
+        run: python -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      - name: Install the pinned collections
+        run: ansible-galaxy collection install --requirements-file tests/molecule/default/collections.yml
+
+      # Podman is preinstalled on GitHub-hosted runners. The suite fails, it
+      # never skips, when no runtime is there, so it cannot pass on nothing.
+      - name: Run the integration smoke
+        run: python -m pytest tests/integration
+
+  build:
+    name: Build the collection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned toolchain
+        run: python -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      # Proves galaxy.yml: a malformed file fails the job.
+      - name: Build the collection tarball
+        run: ansible-galaxy collection build --output-path dist
+
+      - name: Upload the collection tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: collection
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  install-smoke:
+    name: Install smoke
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # The ansible-core that installs and imports the artifact is the pinned
+      # one, so a Dependabot bump of requirements-dev.txt carries through here.
+      - name: Install the pinned toolchain
+        run: python -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      - name: Download the built collection
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collection
+          path: dist
+
+      - name: Install the tarball into a clean directory and import it
+        run: |
+          smoke_dir="$(mktemp -d)"
+          export ANSIBLE_COLLECTIONS_PATH="${smoke_dir}"
+          # The version the artifact must carry is whatever galaxy.yml in this
+          # commit declares; a release bumps it, so nothing here is hardcoded.
+          expected="$(python3 -c 'import yaml; print(yaml.safe_load(open("galaxy.yml", encoding="utf-8"))["version"])')"
+          # The install refuses an artifact whose requires_ansible the pinned
+          # ansible-core does not satisfy.
+          ansible-galaxy collection install dist/*.tar.gz
+          # ansible-doc -l exits non-zero unless the collection resolves through
+          # ansible's collection loader, which loads the installed package with
+          # its meta/runtime.yml, even while it has no plugins to list.
+          ansible-doc -l zaephor.podman
+          # `collection list` exits 0 for an absent collection too, so the
+          # listing itself is checked for the name and the expected version.
+          ansible-galaxy collection list --format json |
+            jq -e --arg expected "${expected}" \
+              '[.[] | .["zaephor.podman"]?.version] | any(. == $expected)'

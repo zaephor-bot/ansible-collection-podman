@@ -1,0 +1,5 @@
+---
+# The scenario needs no roles. The file exists so that the roles half of the
+# galaxy dependency finds a requirements file and reports success instead of
+# a missing-file warning; the collections half reads collections.yml.
+roles: []
