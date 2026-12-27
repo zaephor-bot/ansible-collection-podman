@@ -1,0 +1,5 @@
+# Inventory for the integration smoke: the Podman runtime of the machine that
+# runs pytest. The container modules run with the controller's interpreter,
+# the one holding the pinned ansible-core.
+[podman]
+localhost ansible_connection=local ansible_python_interpreter="{{ ansible_playbook_python }}"

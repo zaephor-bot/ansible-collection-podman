@@ -1,0 +1,29 @@
+---
+version: 2
+updates:
+  # Bumps for the commit SHAs the CI workflow pins its actions to.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci(deps)
+  # Bumps for requirements-dev.txt. Dependabot's pre-commit ecosystem could
+  # bump .pre-commit-config.yaml too, but the hook revisions stay hand-bumped
+  # to match requirements-dev.txt: a pip-only and a pre-commit-only PR for one
+  # tool version would each trip the drift check in
+  # tests/unit/test_collection_metadata.py until the other merged.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # ansible-core stays on the release line CI tests and meta/runtime.yml
+      # declares as its floor (2.21.x); moving to a newer line is a deliberate
+      # change. Patch updates are still proposed.
+      - dependency-name: ansible-core
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor

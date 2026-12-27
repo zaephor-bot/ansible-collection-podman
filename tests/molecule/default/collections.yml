@@ -1,0 +1,9 @@
+---
+# Collections the test suites need, pinned exactly. CI installs this file
+# before every job that resolves a module or a connection plugin from it, and
+# the molecule `galaxy` dependency installs it for local molecule runs. The
+# source is the upstream git tag, so no job depends on Ansible Galaxy.
+collections:
+  - name: https://github.com/containers/ansible-podman-collections.git
+    type: git
+    version: "1.21.2"

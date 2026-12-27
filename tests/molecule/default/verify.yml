@@ -1,0 +1,14 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the smoke marker
+      ansible.builtin.slurp:
+        src: /tmp/zaephor-podman-molecule-marker
+      register: marker
+
+    - name: Assert the converge wrote the marker
+      ansible.builtin.assert:
+        that:
+          - marker.content | b64decode == "zaephor.podman molecule smoke"

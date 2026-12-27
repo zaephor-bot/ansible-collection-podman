@@ -1,0 +1,8 @@
+---
+# actionlint configuration — https://github.com/rhysd/actionlint/blob/main/docs/config.md
+# Every workflow runs on GitHub-hosted runners only. The empty label list
+# turns the runner label check on: `runs-on: [self-hosted, <label>]` then
+# fails for every custom label, so a workflow cannot silently land on a
+# runner class this repository does not provide. No path ignores anything.
+self-hosted-runner:
+  labels: []

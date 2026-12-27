@@ -1,0 +1,12 @@
+---
+# ansible-lint configuration — https://ansible.readthedocs.io/projects/lint/configuring/
+# ansible-lint only reads what is installed: it never downloads collections.
+# The CI lint job installs the pinned ones (tests/molecule/default/collections.yml)
+# before it runs; .github/scripts/lint-gates.sh refuses to start without them.
+offline: true
+# ansible-lint's built-in list of supported ansible-core releases stops at 2.19.
+# 2.21 is the floor in meta/runtime.yml and 2.22 the current release; naming
+# them keeps the requires_ansible check active for everything older.
+supported_ansible_also:
+  - "2.21"
+  - "2.22"

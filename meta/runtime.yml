@@ -1,0 +1,4 @@
+---
+# Minimum ansible-core for consumers. The CI workflow tests the release pinned
+# in requirements-dev.txt, which sits on this release line.
+requires_ansible: ">=2.21.0"
